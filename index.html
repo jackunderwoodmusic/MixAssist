@@ -83,12 +83,6 @@ main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 
 .fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;background:var(--acc);color:#fff;border:0;font:400 28px Anton,Impact,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);display:none;z-index:20}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:var(--bg);border:2px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));z-index:30;display:none;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
-.keybar{background:var(--surf);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px}
-.keybar.ok{border-color:var(--ok)}
-.keyrow{display:flex;gap:8px;margin-top:8px}
-.keyrow input{padding:9px 11px;font-size:14px}
-.keyrow button{margin-top:0;width:auto;padding:0 16px;font-size:14px;border-radius:10px;flex:none}
-.keybar a{color:var(--acc);font-weight:600;text-decoration:none}
 </style></head><body><main id="app"></main><script>
 var GEN=[["pop","Pop"],["hiphop","Hip-hop / Trap"],["rock","Rock"],["edm","Electronic / EDM"],["rnb","R&B"],["acoustic","Acoustic / Folk"],["country","Country"],["worship","Worship / CCM"],["bluegrass","Bluegrass"]];
 var MIX=[
@@ -200,7 +194,6 @@ async function aiJSON(p) {
   return JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
 }
 
-var BLD={d:0,n:1}, BLD_ERR="";
 function gi(a){return(a||[]).filter(function(x){return x&&x.length>1}).map(function(x,ii){return[ii,"<b>"+esc(x[0])+":</b> "+esc(x[1])]})}
 
 async function build(s){
@@ -208,6 +201,7 @@ async function build(s){
   var vibe=(s.o.vibe||"").trim();
   var bpm=(s.o.bpm||"").trim();
   var key=(s.o.key||"").trim();
+  var customIns=(s.o.customIns||"").trim();
   var owned=(S.myPlugins||[]);
   var ctx="Song title: "+s.name+". Genre: "+glab(s.genre)+". "
     +(bpm?"Tempo: "+bpm+" BPM. ":"")
@@ -215,6 +209,7 @@ async function build(s){
     +(vibe?"Song style, reference vibe & goals: "+vibe+". ":"")
     +(owned.length?"Engineer's available plugins (prioritize these when relevant, alongside stock DAW tools): "+owned.join(", ")+". ":"")
     +"Instruments in this song (use exact instrument IDs as keys): "+ids.map(function(id){return id+" ("+nm(id)+")"}).join(", ")+". "
+    +(customIns?"Extra/custom tracks or stems in this song: "+customIns+". ":"")
     +"Release format: "+s.o.g+".";
   var st="You are a top professional mixing and mastering engineer. Tailor every recommendation specifically to the song's genre, tempo/key, instruments, available plugins, and described vibe. Plain text only inside JSON strings, no markdown symbols. Return ONLY valid JSON matching the exact schema requested. ";
   s.gen={};
@@ -225,7 +220,6 @@ async function build(s){
     save();
     return;
   }
-  BLD={d:0,n:1};
   var progTimer=setInterval(function(){
     var b=$("bp");
     if(b){
@@ -273,7 +267,6 @@ var CAT=[["EQ","Shape the tone of every track",0,"spec",["FabFilter Pro-Q 4|Surg
 FIG.sat='<svg viewBox="0 0 320 90"><path class="gd" d="M10 45Q40 -5 70 45T130 45T190 45T250 45"/><path class="a" d="M10 45Q40 10 70 20L90 20Q110 45 130 45Q150 70 170 70L190 70Q210 45 250 45"/><text x="10" y="86">Dashed: clean wave. Solid: flattened peaks add harmonics (warmth).</text></svg>';
 FIG.rev='<svg viewBox="0 0 320 90"><rect class="b" x="10" y="10" width="6" height="60"/><g class="a"><path d="M60 70V40M80 70V46M100 70V52M120 70V57M140 70V61M160 70V64M180 70V66M200 70V68"/></g><text x="10" y="84">Dry sound</text><text x="60" y="84">Pre-delay, then the decaying tail</text></svg>';
 FIG.dly='<svg viewBox="0 0 320 90"><rect class="b" x="10" y="10" width="8" height="60"/><g class="a"><path d="M90 70V25M170 70V40M250 70V52"/></g><text x="10" y="84">Dry</text><text x="90" y="84">Repeat 1</text><text x="170" y="84">Repeat 2</text><text x="250" y="84">Repeat 3</text></svg>';
-FIG.eq='';
 var S={songs:[],sort:"custom",myPlugins:[],hideDone:false};try{var z=JSON.parse(localStorage.getItem("mixassist")||"null");if(z&&z.songs){S=z;if(!S.myPlugins)S.myPlugins=[];if(typeof S.hideDone!="boolean")S.hideDone=false}}catch(e){}
 function save(){try{localStorage.setItem("mixassist",JSON.stringify(S))}catch(e){}}
 var V="home",A=null,W={},EXM=null,LQ="",LC=-1,ED=null,DL=null,OPEN=null,ASKQ="";
@@ -337,6 +330,7 @@ function newp(){
     +'<div class="body"><div class="row2" style="margin-bottom:8px"><div><div class="pt">BPM</div><input type="text" id="bpm" maxlength="6" placeholder="e.g. 120" value="'+esc(W.bpm||"")+'"></div>'
     +'<div><div class="pt">Key</div><input type="text" id="skey" maxlength="12" placeholder="e.g. F minor" value="'+esc(W.key||"")+'"></div></div>'
     +'<div class="pt">Vibe &amp; sonic goals</div><textarea id="vb" rows="2" placeholder="e.g. Dark punchy trap beat, crisp vocal delays, heavy 808s">'+esc(W.vibe||"")+'</textarea>'
+    +'<div class="pt" style="margin-top:8px">Extra / custom tracks or stems</div><input type="text" id="cins" maxlength="120" placeholder="e.g. Talkbox, cello, vocal chops, foley" value="'+esc(W.customIns||"")+'">'
     +'</div></details>';
   var gearNote=S.myPlugins.length?'Using your '+S.myPlugins.length+' saved plugins. ':'';
   return h+'<p class="pt">'+gearNote+'Builds your complete custom checklist in one fast AI pass.</p>'
@@ -376,7 +370,8 @@ function chk(s){
     +'<div class="fbar">'
     +'<button class="pill'+(!S.hideDone?" on":"")+'" data-a="fmode" data-v="0">All</button>'
     +'<button class="pill'+(S.hideDone?" on":"")+'" data-a="fmode" data-v="1">Remaining</button>'
-    +'<button class="pill'+(s.notesOpen?" on":"")+'" data-a="tognotes">Notes'+(s.o.notes||s.o.refs?" •":"")+'</button>'
+    +'<button class="pill'+(s.notesOpen?" on":"")+'" data-a="tognotes">Notes &amp; Log'+(s.o.notes||s.o.refs||(s.o.revs&&s.o.revs.length)?" •":"")+'</button>'
+    +'<button class="pill" data-a="copychk" id="cpybtn">'+(window.COPIED_OK?"✓ Copied":"Copy list")+'</button>'
     +'<div class="tmr'+(window.TMR_SEC>=2700?" warn":"")+'" id="tmrbox" title="45-min ear fatigue break timer">'
     +'<span>🎧 <b id="tmrval">'+fmtTmr(window.TMR_SEC||0)+'</b></span>'
     +'<button data-a="tmrtog" id="tmrbtn">'+(window.TMR_ON?"Pause":"Start")+'</button>'
@@ -388,16 +383,36 @@ function chk(s){
   }
 
   if(s.notesOpen){
+    var revs=s.o.revs||[];
+    var revHtml='<div class="lab" style="margin-top:12px">Mix Revision / Bounce Log ('+revs.length+')</div>'
+      +'<div class="row2" style="margin-bottom:6px">'
+      +'<div><input type="text" id="revlbl" maxlength="40" placeholder="Version (e.g. v1 Rough)"></div>'
+      +'<div><input type="text" id="revnote" maxlength="120" placeholder="Quick note (e.g. Car check, vocal +1dB)"></div>'
+      +'</div>'
+      +'<button class="btn o" data-a="addrev" style="margin-top:4px;padding:9px;font-size:15px">+ Log revision</button>';
+    if(revs.length){
+      revHtml+='<div style="margin-top:8px">';
+      revs.slice().reverse().forEach(function(rv){
+        revHtml+='<div class="it" style="align-items:center"><span><b>'+esc(rv.label)+'</b> <span class="badge">'+esc(rv.date)+'</span>'+(rv.note?'<br><small style="color:var(--mute)">'+esc(rv.note)+'</small>':'')+'</span><button class="ib red" style="min-width:30px;height:30px;font-size:12px" data-a="delrev" data-v="'+esc(rv.id)+'">✕</button></div>';
+      });
+      revHtml+='</div>';
+    }
     h+='<div class="card">'
       +'<div class="row2" style="margin-bottom:8px">'
       +'<div><div class="pt">BPM</div><input type="text" id="sbpm" value="'+esc(s.o.bpm||"")+'" placeholder="e.g. 128"></div>'
       +'<div><div class="pt">Song key</div><input type="text" id="skey2" value="'+esc(s.o.key||"")+'" placeholder="e.g. C# minor"></div>'
       +'</div>'
+      +'<div class="pt">Extra / custom tracks or stems</div>'
+      +'<input type="text" id="scustomins" value="'+esc(s.o.customIns||"")+'" placeholder="e.g. Talkbox, cello, vocal chops" style="margin-bottom:8px">'
       +'<div class="pt">Reference tracks</div>'
       +'<input type="text" id="sref" value="'+esc(s.o.refs||"")+'" placeholder="e.g. Song A (vocal brightness), Song B (low end)" style="margin-bottom:8px">'
       +'<div class="pt">Mix &amp; revision notes</div>'
       +'<textarea id="snotes" rows="3" placeholder="e.g. Car test: turn lead vocal up 1 dB in chorus 2; tame 300 Hz on acoustic">'+esc(s.o.notes||"")+'</textarea>'
+      +revHtml
       +'</div>';
+  }
+  if(s.o.customIns&&w=="mix"){
+    h+='<div class="tip g"><b>Extra tracks / stems:</b> '+esc(s.o.customIns)+'</div>';
   }
 
   var first=null;
@@ -488,6 +503,7 @@ function plug(){
   var q=(window.PL_Q||"").trim().toLowerCase();
   var h=bar("Plugin library","home")
     +'<div class="seg"><button data-a="plmode" data-v="type" class="'+(mode=="type"?"on":"")+'">By Type (6)</button><button data-a="plmode" data-v="brand" class="'+(mode=="brand"?"on":"")+'">By Brand</button></div>'
+    +'<div class="fbar" style="margin-top:0"><button class="pill'+(window.PL_OWNED?" on":"")+'" data-a="plowned">Owned only ('+S.myPlugins.length+')</button></div>'
     +'<input type="search" id="plq" placeholder="Filter plugins by name, brand, or role..." value="'+esc(window.PL_Q||"")+'" style="margin-bottom:12px">';
 
   if(mode=="type"){
@@ -495,7 +511,7 @@ function plug(){
       var items=[];
       c[4].forEach(function(p,pi){
         var x=p.split("|");
-        if(!q||(x[0]+" "+x[1]+" "+c[0]).toLowerCase().indexOf(q)>=0)items.push([ci,pi,x[0],x[1]]);
+        if((!window.PL_OWNED||S.myPlugins.indexOf(x[0])>=0)&&(!q||(x[0]+" "+x[1]+" "+c[0]).toLowerCase().indexOf(q)>=0))items.push([ci,pi,x[0],x[1]]);
       });
       if(!items.length)return;
       h+='<details'+(q?" open":"")+'><summary><span class="st"><b>'+c[0]+'</b><span>'+c[1]+'</span></span><span class="ct">'+items.length+'</span></summary><div class="body">';
@@ -511,7 +527,7 @@ function plug(){
     CAT.forEach(function(c,ci){
       c[4].forEach(function(p,pi){
         var x=p.split("|"),br=getBrand(x[0]);
-        if(q&&(x[0]+" "+x[1]+" "+c[0]+" "+br).toLowerCase().indexOf(q)<0)return;
+        if(window.PL_OWNED&&S.myPlugins.indexOf(x[0])<0)return;if(q&&(x[0]+" "+x[1]+" "+c[0]+" "+br).toLowerCase().indexOf(q)<0)return;
         if(!groups[br]){groups[br]=[];order.push(br)}
         groups[br].push([ci,pi,x[0],x[1],c[0]]);
       });
@@ -549,6 +565,7 @@ function gear(){
     +'<button class="btn" data-a="exp" style="margin-top:4px">Download backup (.json)</button>'
     +'<button class="btn o" data-a="imp">Restore from backup file</button>'
     +'<input type="file" id="impf" accept=".json,application/json" style="display:none">'
+    +(window.IMP_MSG?'<div class="tip" style="margin-top:8px">'+esc(window.IMP_MSG)+'</div>':'')
     +'</div>';
   return h;
 }
@@ -599,6 +616,7 @@ function render(){
     var sb=$("sbpm");if(sb)sb.oninput=function(){s.o.bpm=sb.value;save()};
     var sk=$("skey2");if(sk)sk.oninput=function(){s.o.key=sk.value;save()};
     var sr=$("sref");if(sr)sr.oninput=function(){s.o.refs=sr.value;save()};
+    var sci=$("scustomins");if(sci)sci.oninput=function(){s.o.customIns=sci.value;save()};
     var sn=$("snotes");if(sn)sn.oninput=function(){s.o.notes=sn.value;save()};
   }
   var f=$("fab");if(f){f.style.display=V=="song"?"block":"none";if(V!="song")$("sh").style.display="none"}
@@ -616,9 +634,18 @@ function render(){
         if(d&&Array.isArray(d.songs)){
           S.songs=d.songs;
           if(Array.isArray(d.myPlugins))S.myPlugins=d.myPlugins;
+          if(typeof d.hideDone=="boolean")S.hideDone=d.hideDone;
+          if(d.sort)S.sort=d.sort;
+          window.IMP_MSG="Backup restored ("+d.songs.length+" songs).";
           save();render();
+        }else{
+          window.IMP_MSG="Invalid backup file: missing songs list.";
+          render();
         }
-      }catch(err){}
+      }catch(err){
+        window.IMP_MSG="Could not read backup file: invalid JSON.";
+        render();
+      }
     };
     rd.readAsText(file);
   };
@@ -627,6 +654,7 @@ function render(){
   var vb=$("vb");if(vb)vb.oninput=function(){W.vibe=vb.value};
   var bpmIn=$("bpm");if(bpmIn)bpmIn.oninput=function(){W.bpm=bpmIn.value};
   var keyIn=$("skey");if(keyIn)keyIn.oninput=function(){W.key=keyIn.value};
+  var ciIn=$("cins");if(ciIn)ciIn.oninput=function(){W.customIns=ciIn.value};
 }
 
 function find(id){return S.songs.filter(function(s){return s.id==id})[0]}
@@ -635,6 +663,7 @@ function syncNewInputs(){
   var vb=$("vb");if(vb)W.vibe=vb.value;
   var b=$("bpm");if(b)W.bpm=b.value;
   var k=$("skey");if(k)W.key=k.value;
+  var ci=$("cins");if(ci)W.customIns=ci.value;
 }
 
 var ACT={
@@ -672,11 +701,11 @@ var ACT={
       r.textContent=e.message=="NO_PROXY"?"Set PROXY_URL in index.html to your Cloudflare Worker URL first.":"Couldn’t get an answer ("+e.message+"). Please try again.";
     }
   },
-  regen:function(){var s=A;s.c={};s.op={};s.lk=null;bgo(s)},
+  regen:function(){var s=A;if(Object.keys(s.c||{}).length&&!confirm("Rebuild AI checklist and clear current checkmarks for \""+s.name+"\"?"))return;s.c={};s.op={};s.lk=null;bgo(s)},
   make:function(){
     var n=(W.name||"").trim();if(!n)return;
-    var s={id:"s"+Date.now(),name:n,genre:W.genre,o:{i:W.i.slice(),g:W.g,vibe:(W.vibe||"").trim(),bpm:(W.bpm||"").trim(),key:(W.key||"").trim(),refs:"",notes:""},c:{},tab:"mix",op:{},t:Date.now(),u:Date.now()};
-    S.songs.push(s);W.name="";W.vibe="";W.bpm="";W.key="";save();bgo(s);
+    var s={id:"s"+Date.now(),name:n,genre:W.genre,o:{i:W.i.slice(),g:W.g,vibe:(W.vibe||"").trim(),bpm:(W.bpm||"").trim(),key:(W.key||"").trim(),customIns:(W.customIns||"").trim(),refs:"",notes:"",revs:[]},c:{},tab:"mix",op:{},t:Date.now(),u:Date.now()};
+    S.songs.push(s);W.name="";W.vibe="";W.bpm="";W.key="";W.customIns="";save();bgo(s);
   },
   open:function(v){var s=find(v);go("song",s)},
   tab:function(v){A.tab=v;save();OPEN=null;render();window.scrollTo(0,0)},
@@ -690,6 +719,50 @@ var ACT={
   cat:function(v){go("cat",+v)},
   pl:function(v){var p=String(v).split(":");go("pl",p.length>1?[+p[0],+p[1]]:[A,+v])},
   plmode:function(v){window.PL_MODE=v;render()},
+  plowned:function(){window.PL_OWNED=!window.PL_OWNED;render()},
+  addrev:function(){
+    var s=A;if(!s||!s.o)return;
+    var lblEl=$("revlbl"),noteEl=$("revnote");
+    var lbl=(lblEl&&lblEl.value.trim())||("v"+((s.o.revs&&s.o.revs.length)||0)+1);
+    var note=(noteEl&&noteEl.value.trim())||"";
+    s.o.revs=s.o.revs||[];
+    s.o.revs.push({id:"r"+Date.now(),label:lbl,note:note,date:new Date().toLocaleDateString()});
+    s.u=Date.now();save();render();
+  },
+  delrev:function(v){
+    var s=A;if(!s||!s.o||!s.o.revs)return;
+    s.o.revs=s.o.revs.filter(function(r){return r.id!==v});
+    save();render();
+  },
+  copychk:function(){
+    var s=A;if(!s)return;
+    var stripHtml=function(str){return String(str).replace(/<[^>]+>/g,"")};
+    var lines=[s.name.toUpperCase()+" — "+glab(s.genre)+" ("+prog(s)+"%)"];
+    if(s.o.bpm||s.o.key)lines.push([s.o.bpm?s.o.bpm+" BPM":"",s.o.key||""].filter(Boolean).join(" · "));
+    if(s.o.customIns)lines.push("Extra stems: "+s.o.customIns);
+    ["mix","master"].forEach(function(tabName){
+      lines.push("
+=== "+tabName.toUpperCase()+" ===");
+      gen2(s,tabName).forEach(function(sec){
+        lines.push("
+"+stripHtml(sec.p.t));
+        sec.it.forEach(function(item){
+          var done=!!s.c[tabName+sec.pi+"-"+item[0]];
+          lines.push((done?"[x] ":"[ ] ")+stripHtml(item[1]));
+        });
+      });
+    });
+    var txt=lines.join("
+");
+    var doneCb=function(){window.COPIED_OK=true;render();setTimeout(function(){window.COPIED_OK=false;if(V=="song")render()},1800)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(doneCb).catch(function(){
+        var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);doneCb();
+      });
+    }else{
+      var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);doneCb();
+    }
+  },
   tognotes:function(){A.notesOpen=!A.notesOpen;save();render()},
   askgo:async function(){
     var q=$("aq").value.trim();if(!q)return;ASKQ=q;var r=$("ar");r.style.display="block";r.textContent="Thinking...";
@@ -734,5 +807,5 @@ nav.innerHTML=''
   +'<button data-a="go" data-v="ask" data-nav="ask"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Ask</button>';
 document.body.appendChild(nav);
 
-W={name:"",genre:"pop",i:["kit","bass","lv"],g:"stream",vibe:"",bpm:"",key:""};render();
+W={name:"",genre:"pop",i:["kit","bass","lv"],g:"stream",vibe:"",bpm:"",key:"",customIns:""};render();
 </script></body></html>
