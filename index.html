@@ -319,6 +319,9 @@ function home(){
     +'</div>';
 }
 
+function chip(k,v,t){return'<button data-a="w" data-v="'+k+":"+v+'" class="'+(W[k]==v?"on":"")+'">'+t+"</button>"}
+function chip2(v,t){return'<button data-a="ins" data-v="'+v+'" class="'+(W.i.indexOf(v)>=0?"on":"")+'">'+t+"</button>"}
+
 function newp(){
   var h=bar("New song","home")+'<p class="lab">Song name</p><input type="text" id="nm" maxlength="60" placeholder="Type any name" value="'+esc(W.name||"")+'">'
     +'<p class="lab">Genre</p><div class="chips">';
