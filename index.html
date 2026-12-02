@@ -124,12 +124,12 @@ bv:[["EQ","High-pass at 150 Hz, dip 3–5 kHz slightly and darken the top end."]
 INS.forEach(function(n){var c=CH[n[0]];if(c){n[3]=c.map(function(x){return"<b>"+x[0]+":</b> "+x[1]});n.d="Plugin chain: "+c.map(function(x){return x[0]}).join(" → ")}});
 
 // Cloudflare Worker proxy URL (handles GEMINI_API_KEY securely on the server)
-var PROXY_URL = "https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev";
+var PROXY_URL = "https://curly-rice-1eed.jackgunderwood.workers.dev";
 
 // Gemini AI Integration (via Cloudflare Worker Proxy — no key sent from browser)
 async function callGemini(prompt, jsonMode) {
   var proxy = (PROXY_URL || "").trim();
-  if (!proxy || proxy.indexOf("YOUR-WORKER-NAME") >= 0) throw new Error("NO_PROXY");
+  if (!proxy) throw new Error("NO_PROXY");
   var body = {
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: {}
@@ -170,7 +170,7 @@ async function build(s){
   var st="You are a top professional mixing and mastering engineer. Tailor every recommendation specifically to the song's genre, instruments, and described vibe: the plugin types, exact settings, and stages must fit this exact production. Plain text only, no markdown symbols. Return ONLY valid JSON. ";
   s.gen={};
   BLD_ERR="";
-  if(!(PROXY_URL||"").trim() || (PROXY_URL||"").indexOf("YOUR-WORKER-NAME")>=0){
+  if(!(PROXY_URL||"").trim()){
     s.gen=null;
     BLD_ERR="Set PROXY_URL to your Cloudflare Worker URL in index.html to generate custom checklists.";
     save();
