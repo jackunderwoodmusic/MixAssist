@@ -741,19 +741,16 @@ var ACT={
     if(s.o.bpm||s.o.key)lines.push([s.o.bpm?s.o.bpm+" BPM":"",s.o.key||""].filter(Boolean).join(" · "));
     if(s.o.customIns)lines.push("Extra stems: "+s.o.customIns);
     ["mix","master"].forEach(function(tabName){
-      lines.push("
-=== "+tabName.toUpperCase()+" ===");
+      lines.push("\n=== "+tabName.toUpperCase()+" ===");
       gen2(s,tabName).forEach(function(sec){
-        lines.push("
-"+stripHtml(sec.p.t));
+        lines.push("\n"+stripHtml(sec.p.t));
         sec.it.forEach(function(item){
           var done=!!s.c[tabName+sec.pi+"-"+item[0]];
           lines.push((done?"[x] ":"[ ] ")+stripHtml(item[1]));
         });
       });
     });
-    var txt=lines.join("
-");
+    var txt=lines.join("\n");
     var doneCb=function(){window.COPIED_OK=true;render();setTimeout(function(){window.COPIED_OK=false;if(V=="song")render()},1800)};
     if(navigator.clipboard&&navigator.clipboard.writeText){
       navigator.clipboard.writeText(txt).then(doneCb).catch(function(){
