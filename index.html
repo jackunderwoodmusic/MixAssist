@@ -41,6 +41,29 @@ details{background:var(--surf);border:2px solid var(--line);border-radius:14px;m
 .opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;padding:13px;margin-bottom:8px;font:400 16px Barlow,sans-serif;text-transform:none;letter-spacing:0}.opt.ok{border-color:var(--ok);background:var(--ok);color:#fff}.opt.bad{border-color:var(--acc);background:var(--acc);color:#fff}
 .ans{white-space:pre-wrap;background:var(--surf);border:2px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
 .foot{font-size:12px;color:var(--mute);margin-top:18px}
+
+main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--surf);border-top:2px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:18}
+.nav button{flex:1;background:none;border:0;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;font-size:11px;letter-spacing:.06em}
+.nav button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--acc)}
+.fab{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+.sheet{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+.phase{font:400 13px Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--acc);margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.phase span{font:400 12px Barlow,sans-serif;text-transform:none;letter-spacing:0;color:var(--mute)}
+.fbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 12px}
+.pill{border:2px solid var(--line);background:var(--surf);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:13px}
+.pill.on{border-color:var(--acc);background:var(--accsoft);color:var(--acc)}
+.tmr{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--surf);border:2px solid var(--line);border-radius:99px;padding:4px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.tmr.warn{border-color:var(--acc);background:var(--accsoft);color:var(--acc)}
+.tmr button{background:none;border:0;color:inherit;font-size:13px;padding:2px 4px}
+.card{background:var(--surf);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.tbl th{font:400 12px Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.badge{display:inline-block;background:var(--accsoft);color:var(--acc);border-radius:6px;padding:2px 7px;font-size:11px;font-weight:600;margin-left:6px}
+
 .fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;background:var(--acc);color:#fff;border:0;font:400 28px Anton,Impact,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);display:none;z-index:20}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:var(--bg);border:2px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));z-index:30;display:none;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
 .keybar{background:var(--surf);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px}
@@ -165,9 +188,18 @@ function gi(a){return(a||[]).filter(function(x){return x&&x.length>1}).map(funct
 
 async function build(s){
   var ids=ins(s.o),nm=function(id){return INS.filter(function(n){return n[0]==id})[0][1]};
-  var vibe = (s.o.vibe || "").trim();
-  var ctx="Song title: "+s.name+". Genre: "+glab(s.genre)+". "+(vibe?"Song style, reference vibe & goals: "+vibe+". ":"")+"All instruments in the song: "+ids.map(nm).join(", ")+". Release format: "+s.o.g+".";
-  var st="You are a top professional mixing and mastering engineer. Tailor every recommendation specifically to the song's genre, instruments, and described vibe: the plugin types, exact settings, and stages must fit this exact production. Plain text only, no markdown symbols. Return ONLY valid JSON. ";
+  var vibe=(s.o.vibe||"").trim();
+  var bpm=(s.o.bpm||"").trim();
+  var key=(s.o.key||"").trim();
+  var owned=(S.myPlugins||[]);
+  var ctx="Song title: "+s.name+". Genre: "+glab(s.genre)+". "
+    +(bpm?"Tempo: "+bpm+" BPM. ":"")
+    +(key?"Musical Key: "+key+". ":"")
+    +(vibe?"Song style, reference vibe & goals: "+vibe+". ":"")
+    +(owned.length?"Engineer's available plugins (prioritize these when relevant, alongside stock DAW tools): "+owned.join(", ")+". ":"")
+    +"Instruments in this song (use exact instrument IDs as keys): "+ids.map(function(id){return id+" ("+nm(id)+")"}).join(", ")+". "
+    +"Release format: "+s.o.g+".";
+  var st="You are a top professional mixing and mastering engineer. Tailor every recommendation specifically to the song's genre, tempo/key, instruments, available plugins, and described vibe. Plain text only inside JSON strings, no markdown symbols. Return ONLY valid JSON matching the exact schema requested. ";
   s.gen={};
   BLD_ERR="";
   if(!(PROXY_URL||"").trim()){
@@ -176,28 +208,44 @@ async function build(s){
     save();
     return;
   }
-  var jobs=ids.map(function(id){return function(){return aiJSON(st+ctx+" Task: a plugin chain for the "+nm(id)+', first to last in signal-flow order, 4 to 7 stages. Format: {"chain":[["Stage name","Detailed instructions with exact settings (frequencies, dB, ratio, attack and release in ms) and one or two specific plugin suggestions that suit this song"]],"fit":"One sentence on how it sits with the other instruments in this song"}').then(function(r){if(r.chain&&r.chain.length)s.gen[id]=r})}});
-  jobs.push(function(){return aiJSON(st+ctx+' Task: a custom plan for the rest of the mix. Format: {"balance":[["Label","Detail"]],"space":[["Label","Detail"]],"automation":[["Label","Detail"]],"bus":[["Label","Detail"]]} with 3 to 4 items each: balance = build order and starting levels; space = reverb and delay choices with times and settings; automation = moves typical for this song and genre; bus = mix bus processing with settings.').then(function(r){s.gen.shared=r})});
-  jobs.push(function(){return aiJSON(st+ctx+' Task: a mastering chain first to last, 4 to 6 stages tailored to this song and release format, with exact settings and a loudness target. Format: {"chain":[["Stage","Detail"]],"note":"One sentence on the mastering goal for this song"}').then(function(r){s.gen.master=r})});
-  BLD={d:0,n:jobs.length};
-  var i=0;
-  async function w(){
-    while(i<jobs.length){
-      var j=jobs[i++];
-      try{await j()}catch(e){if(!BLD_ERR)BLD_ERR=e.message||"API error"}
-      BLD.d++;
-      var b=$("bp");
-      if(b)b.style.width=(BLD.d/BLD.n*100)+"%";
+  BLD={d:0,n:1};
+  var progTimer=setInterval(function(){
+    var b=$("bp");
+    if(b){
+      var cur=parseFloat(b.style.width)||0;
+      if(cur<88)b.style.width=(cur+4)+"%";
     }
+  },400);
+  var schema='{"instruments":{';
+  ids.forEach(function(id,idx){
+    schema+=(idx?",":"")+'"'+id+'":{"chain":[["Stage name","Detailed instructions with exact settings (frequencies, dB, ratio, attack/release in ms) and 1-2 specific plugin suggestions"]],"fit":"One sentence on how '+nm(id)+' sits with the other instruments in this song"}';
+  });
+  schema+='},"shared":{"balance":[["Label","Detail"]],"space":[["Label","Detail"]],"automation":[["Label","Detail"]],"bus":[["Label","Detail"]]},"master":{"chain":[["Stage","Detail"]],"note":"One sentence on the mastering goal and target LUFS for this song"}}';
+  var prompt=st+ctx+" Task: Generate the complete custom mixing and mastering plan in ONE JSON object. Include 4 to 6 signal-flow stages per instrument, 3 to 4 items per shared category (balance, space, automation, bus), and 4 to 6 mastering stages. Exact JSON schema: "+schema;
+  try{
+    var res=await aiJSON(prompt);
+    if(res&&res.instruments){
+      ids.forEach(function(id){
+        if(res.instruments[id]&&res.instruments[id].chain&&res.instruments[id].chain.length){
+          s.gen[id]=res.instruments[id];
+        }
+      });
+    }
+    if(res&&res.shared)s.gen.shared=res.shared;
+    if(res&&res.master&&res.master.chain)s.gen.master=res.master;
+  }catch(e){
+    BLD_ERR=e.message||"API error";
+  }finally{
+    clearInterval(progTimer);
+    var b=$("bp");
+    if(b)b.style.width="100%";
   }
-  // Run 2 workers concurrently to respect Gemini free-tier RPM limits
-  await Promise.all([w(),w()]);
   if(!Object.keys(s.gen).length)s.gen=null;
   save();
 }
 
 async function bgo(s){V="build";A=s;render();window.scrollTo(0,0);await build(s);s.u=Date.now();save();go("song",s)}
-function bview(){var s=A;return'<div class="logo">'+logo(72)+'<h2 style="margin-top:12px">Building your checklist</h2><p>'+esc(s.name)+'</p></div><div class="prog"><i id="bp" style="width:0"></i></div><p class="sub" style="text-align:center;margin-top:12px">Gemini AI is writing a custom '+glab(s.genre)+' plugin chain for each of your instruments, plus the space, automation, bus and mastering plan.</p>'}
+function bview(){var s=A;return'<div class="logo">'+logo(72)+'<h2 style="margin-top:12px">Building your checklist</h2><p>'+esc(s.name)+'</p></div><div class="prog"><i id="bp" style="width:12%"></i></div><p class="sub" style="text-align:center;margin-top:12px">Generating a custom '+glab(s.genre)+' chain for every instrument, space, automation, bus, and mastering stage in a single fast AI pass...</p>'}
 function ins(o){if(o.i)return o.i;var r=[];if(o.d=="live")r.push("kit");if(o.d=="prog")r.push("beat");r.push("bass");if(o.a)r.push("ag");if(o.v)r.push("lv");return r}
 var CAT=[["EQ","Shape the tone of every track",0,"spec",["FabFilter Pro-Q 4|Surgical dynamic EQ with analyzer","Sonnox Oxford EQ|Clean, musical broad moves","Brainworx bx_digital V3|Mid/Side mastering EQ","Kirchhoff-EQ|Transparent dynamic EQ","Waves PuigTec EQP-1A|Classic Pultec low-end and air","Maag EQ4|Smooth Air Band boost","UAD Neve 1073|Warm console EQ for vocals and drums","Waves SSL E-Channel|Console EQ and dynamics","Waves API 550|Punchy proportional-Q EQ","TDR Nova|Free dynamic EQ"]],
 ["Compression","Even out volume and add punch",1,"comp",["FabFilter Pro-C 2|Flexible modern compressor","UAD 1176|Fast FET for vocals and drums","UAD LA-2A|Smooth opto leveling","Waves CLA-76|Mix-ready 1176 style","Waves CLA-2A|Opto leveler","Waves SSL G-Master Buss Compressor|Classic mix-bus glue","Softube FET Compressor|Punchy FET sound","Klanghelm DC1A|Simple and affordable","Waves Renaissance Compressor|Clean all-rounder","TDR Kotelnikov|Free transparent compressor"]],
@@ -209,7 +257,7 @@ FIG.sat='<svg viewBox="0 0 320 90"><path class="gd" d="M10 45Q40 -5 70 45T130 45
 FIG.rev='<svg viewBox="0 0 320 90"><rect class="b" x="10" y="10" width="6" height="60"/><g class="a"><path d="M60 70V40M80 70V46M100 70V52M120 70V57M140 70V61M160 70V64M180 70V66M200 70V68"/></g><text x="10" y="84">Dry sound</text><text x="60" y="84">Pre-delay, then the decaying tail</text></svg>';
 FIG.dly='<svg viewBox="0 0 320 90"><rect class="b" x="10" y="10" width="8" height="60"/><g class="a"><path d="M90 70V25M170 70V40M250 70V52"/></g><text x="10" y="84">Dry</text><text x="90" y="84">Repeat 1</text><text x="170" y="84">Repeat 2</text><text x="250" y="84">Repeat 3</text></svg>';
 FIG.eq='';
-var S={songs:[],sort:"custom"};try{var z=JSON.parse(localStorage.getItem("mixassist")||"null");if(z&&z.songs)S=z}catch(e){}
+var S={songs:[],sort:"custom",myPlugins:[],hideDone:false};try{var z=JSON.parse(localStorage.getItem("mixassist")||"null");if(z&&z.songs){S=z;if(!S.myPlugins)S.myPlugins=[];if(typeof S.hideDone!="boolean")S.hideDone=false}}catch(e){}
 function save(){try{localStorage.setItem("mixassist",JSON.stringify(S))}catch(e){}}
 var V="home",A=null,W={},EXM=null,LQ="",LC=-1,ED=null,DL=null,OPEN=null,ASKQ="";
 function $(i){return document.getElementById(i)}
@@ -226,28 +274,198 @@ add(MIX[0],0);add(MIX[1],1);shp("balance",2);INS.map(function(n,k){return[n[5]!=
 function prog(s){var n=0,d=0;["mix","master"].forEach(function(w){gen2(s,w).forEach(function(x){x.it.forEach(function(i){n++;if(s.c[w+x.pi+"-"+i[0]])d++})})});return n?Math.round(d/n*100):0}
 function fig(k){return'<div class="fig">'+FIG[k]+"</div>"}
 
-function home(){return'<div class="logo">'+logo(96)+'<h1>MixAssist</h1><p>Your pro mix and master checklist</p></div><button class="big pri" data-a="go" data-v="new">Start mixing a new song<small>Answer a few questions and get a custom AI checklist</small></button><button class="big" data-a="go" data-v="songs">Continue mixing a song<small>'+S.songs.length+' saved song'+(S.songs.length==1?"":"s")+'</small></button><button class="big" data-a="go" data-v="learn">Mix School<small>Practice exams and the definition library</small></button><button class="big" data-a="go" data-v="plug">Plugin library<small>Top 10 plugins by category, with how-to guides</small></button><button class="big" data-a="go" data-v="ask">Ask me a question<small>Get pro-style advice for your exact problem</small></button>'}
-function chip(k,v,l){return'<button data-a="w" data-v="'+k+':'+v+'" class="'+(String(W[k])==String(v)?"on":"")+'">'+l+"</button>"}
-function chip2(id,l){return'<button data-a="ins" data-v="'+id+'" class="'+(W.i.indexOf(id)>=0?"on":"")+'">'+l+"</button>"}
-function newp(){var h=bar("New song","home")+'<p class="lab">What is the name of your song?</p><input type="text" id="nm" maxlength="60" placeholder="Type any name" value="'+esc(W.name||"")+'"><p class="lab">Genre</p><div class="chips">';GEN.forEach(function(g){h+=chip("genre",g[0],g[1])});
-h+='</div><p class="lab">Describe your song &amp; sonic goals (optional)</p><textarea id="vb" rows="2" placeholder="e.g. Dark punchy trap beat, 140 BPM, Travis Scott style vocal delays, heavy 808s">'+esc(W.vibe||"")+'</textarea><p class="lab">Which instruments are in this song? Select all that apply.</p>';[["Drums","kit,beat"],["Bass","bass,upright,sub"],["Percussion","perc"],["Guitars and string band","ag,eg,mandolin,banjo"],["Keys, synths, strings and horns","pno,syn,str,horn"],["Vocals","lv,bv"]].forEach(function(g){h+='<div class="pt">'+g[0]+'</div><div class="chips" style="margin-top:4px">';g[1].split(",").forEach(function(id){h+=chip2(id,INS.filter(function(n){return n[0]==id})[0][1])});h+="</div>"});
-return h+'<p class="lab">Where will it be released?</p><div class="chips">'+chip("g","stream","Streaming")+chip("g","club","Club / DJ")+chip("g","cd","CD / physical")+'</div><p class="pt">Gemini AI will write a custom plugin chain for your song, genre, and instruments.</p><button class="btn" data-a="make" id="mk">Create checklist</button>'}
+function home(){
+  var q=(window.GQ||"").trim().toLowerCase();
+  var sres="";
+  if(q){
+    var pHits=[],gHits=[];
+    CAT.forEach(function(c,ci){c[4].forEach(function(p,pi){var x=p.split("|");if((x[0]+" "+x[1]+" "+c[0]).toLowerCase().indexOf(q)>=0)pHits.push([ci,pi,x[0],x[1],c[0]])})});
+    GL.forEach(function(g,gi){if((g[0]+" "+g[1]).toLowerCase().indexOf(q)>=0)gHits.push([gi,g[0],g[1]])});
+    sres='<div class="card"><div class="lab" style="margin-top:0">Instant lookup ('+(pHits.length+gHits.length)+')</div>';
+    if(!pHits.length&&!gHits.length)sres+='<p class="sub" style="margin:0">No matching plugins or terms.</p>';
+    pHits.slice(0,5).forEach(function(m){sres+='<div class="it" data-a="pljump" data-v="'+m[0]+':'+m[1]+'"><span><b>'+esc(m[2])+'</b> <span class="badge">'+esc(m[4])+'</span><br><small style="color:var(--mute)">'+esc(m[3])+'</small></span></div>'});
+    gHits.slice(0,5).forEach(function(m){sres+='<div class="it" data-a="gljump" data-v="'+esc(m[1])+'"><span><b>'+esc(m[1])+'</b> <span class="badge">Term</span><br><small style="color:var(--mute)">'+esc(m[2])+'</small></span></div>'});
+    sres+='</div>';
+  }
+  return'<div class="logo">'+logo(84)+'<h1>MixAssist</h1><p>Your pro mix and master checklist</p></div>'
+    +'<input type="search" id="gq" placeholder="Quick search plugins &amp; mixing terms..." value="'+esc(window.GQ||"")+'" style="margin-bottom:12px">'
+    +sres
+    +'<button class="big pri" data-a="go" data-v="new">Start mixing a new song<small>Answer a few questions and get a custom AI checklist</small></button>'
+    +'<button class="big" data-a="go" data-v="songs">Continue mixing a song<small>'+S.songs.length+' saved song'+(S.songs.length==1?"":"s")+'</small></button>'
+    +'<button class="big" data-a="go" data-v="tools">Studio calculators &amp; targets<small>BPM delay / pre-delay calculator &amp; LUFS loudness guide</small></button>'
+    +'<button class="big" data-a="go" data-v="learn">Mix School<small>Practice exams and the definition library</small></button>'
+    +'<button class="big" data-a="go" data-v="plug">Plugin library<small>Top 10 plugins by category, with how-to guides</small></button>'
+    +'<button class="big" data-a="go" data-v="gear">My plugins &amp; backup<small>'+(S.myPlugins.length?S.myPlugins.length+' owned plugins saved':'Select your plugins &amp; export/import song backups')+'</small></button>';
+}
+
+function newp(){
+  var h=bar("New song","home")+'<p class="lab">What is the name of your song?</p><input type="text" id="nm" maxlength="60" placeholder="Type any name" value="'+esc(W.name||"")+'">'
+    +'<div class="row2"><div><p class="lab">BPM (optional)</p><input type="text" id="bpm" maxlength="6" placeholder="e.g. 120" value="'+esc(W.bpm||"")+'"></div>'
+    +'<div><p class="lab">Key (optional)</p><input type="text" id="skey" maxlength="12" placeholder="e.g. F minor" value="'+esc(W.key||"")+'"></div></div>'
+    +'<p class="lab">Genre</p><div class="chips">';
+  GEN.forEach(function(g){h+=chip("genre",g[0],g[1])});
+  h+='</div><p class="lab">Describe your song &amp; sonic goals (optional)</p><textarea id="vb" rows="2" placeholder="e.g. Dark punchy trap beat, Travis Scott style vocal delays, heavy 808s">'+esc(W.vibe||"")+'</textarea><p class="lab">Which instruments are in this song? Select all that apply.</p>';
+  [["Drums","kit,beat"],["Bass","bass,upright,sub"],["Percussion","perc"],["Guitars and string band","ag,eg,mandolin,banjo"],["Keys, synths, strings and horns","pno,syn,str,horn"],["Vocals","lv,bv"]].forEach(function(g){
+    h+='<div class="pt">'+g[0]+'</div><div class="chips" style="margin-top:4px">';
+    g[1].split(",").forEach(function(id){h+=chip2(id,INS.filter(function(n){return n[0]==id})[0][1])});
+    h+="</div>";
+  });
+  var gearNote=S.myPlugins.length?'Tailoring chains to your '+S.myPlugins.length+' saved plugins. ':'';
+  return h+'<p class="lab">Where will it be released?</p><div class="chips">'+chip("g","stream","Streaming")+chip("g","club","Club / DJ")+chip("g","cd","CD / physical")+'</div>'
+    +'<p class="pt">'+gearNote+'Gemini AI builds your complete custom checklist in one fast pass.</p>'
+    +'<button class="btn" data-a="make" id="mk">Create checklist</button>';
+}
+
 function sorted(){var L=S.songs.slice(),k=S.sort;if(k=="az")L.sort(function(a,b){return a.name.localeCompare(b.name)});if(k=="za")L.sort(function(a,b){return b.name.localeCompare(a.name)});if(k=="hi")L.sort(function(a,b){return prog(b)-prog(a)});if(k=="lo")L.sort(function(a,b){return prog(a)-prog(b)});if(k=="new")L.sort(function(a,b){return b.t-a.t});if(k=="rec")L.sort(function(a,b){return b.u-a.u});return L}
-function songs(){var h=bar("Your songs","home");if(!S.songs.length)return h+'<p class="sub">No songs yet. Start one and it will be saved here.</p><button class="btn" data-a="go" data-v="new">Start mixing a new song</button>';
-h+='<select id="srt">';[["custom","Custom order (drag to reorder)"],["az","A to Z"],["za","Z to A"],["hi","Completion: high to low"],["lo","Completion: low to high"],["new","Newest first"],["rec","Recently worked on"]].forEach(function(o){h+='<option value="'+o[0]+'"'+(S.sort==o[0]?" selected":"")+">"+o[1]+"</option>"});h+='</select><div id="sl" style="margin-top:12px">';
-sorted().forEach(function(s){var p=prog(s);h+='<div class="song" data-id="'+s.id+'"><div class="hdl'+(S.sort=="custom"?"":" off")+'" data-h="1">≡</div>'+(ED==s.id?'<input type="text" id="rn" value="'+esc(s.name)+'" maxlength="60"><button class="ib" data-a="rnok" data-v="'+s.id+'">Save</button>':'<div class="sg" data-a="open" data-v="'+s.id+'"><b>'+esc(s.name)+"</b><span>"+glab(s.genre)+" · "+p+'%</span><div class="prog"><i style="width:'+p+'%"></i></div></div><button class="ib" data-a="ren" data-v="'+s.id+'">Edit</button>')+'<button class="ib red" data-a="del" data-v="'+s.id+'">'+(DL==s.id?"Sure?":"✕")+"</button></div>"});
-return h+'</div><p class="foot">Songs save on this device. Drag the ≡ handle to reorder when sorting is set to custom order.</p>'}
-function chk(s){var w=s.tab,L=gen2(s,w),p=prog(s),h=bar(esc(s.name),"songs")+'<div class="seg"><button data-a="tab" data-v="mix" class="'+(w=="mix"?"on":"")+'">Mixing</button><button data-a="tab" data-v="master" class="'+(w=="master"?"on":"")+'">Mastering</button></div><div class="pt">'+glab(s.genre)+" · "+p+'% complete</div><div class="prog"><i style="width:'+p+'%"></i></div><div style="height:12px"></div>',first=null;
-L.forEach(function(x){if(first===null&&x.it.some(function(i){return!s.c[w+x.pi+"-"+i[0]]}))first=x.pi});
-L.forEach(function(x,n){var c=x.it.filter(function(i){return s.c[w+x.pi+"-"+i[0]]}).length,op=OPEN?OPEN[x.pi]:(s.op&&s.op[w]!=null?s.op[w]==x.pi:first==x.pi);
-h+='<details data-pi="'+x.pi+'" class="'+(c==x.it.length?"done":"")+'"'+(op?" open":"")+'><summary><span class="n">'+(c==x.it.length?"✓":n+1)+'</span><span class="st"><b>'+x.p.t+"</b><span>"+x.p.d+'</span></span><span class="ct">'+c+"/"+x.it.length+'</span></summary><div class="body">';
-x.it.forEach(function(i){var k=w+x.pi+"-"+i[0],on=s.c[k];h+='<label class="it'+(on?" x":"")+'"><input type="checkbox" data-k="'+k+'"'+(on?" checked":"")+"><span>"+i[1]+"</span></label>"});
-var gt=x.p.g&&x.p.g[s.genre];var X={worship:[WT,WM],bluegrass:[BT,BM]}[s.genre];if(X)gt=X[w=="mix"?0:1][x.pi>=100?INS[x.pi-100][2]:x.pi];if(gt&&!x.p.gen)h+='<div class="tip"><b>'+glab(s.genre)+":</b> "+gt+"</div>";
-var ex=x.p.gen?0:EX[w][x.pi],fg=x.p.gen?0:FG[w][x.pi];if(ex)h+='<div class="ex"><b>Try this:</b> '+ex+"</div>";if(fg)h+=fig(fg);
-h+=(x.p.p?'<div class="tip g"><b>'+(x.p.gen?"How it fits":"Pro move")+":</b> "+(x.p.gen?esc(x.p.p):x.p.p)+"</div>":"")+"</div></details>"});
-var warn=s.gen?"":'<div class="tip"><b>Standard checklist loaded:</b> '+(BLD_ERR?esc(BLD_ERR):"Tap Rebuild below to try generating a personalized checklist.")+'</div>';
-return h+warn+'<button class="btn o" data-a="regen">Rebuild personalized checklist (clears progress)</button>'}
-function learn(){return bar("Mix School","home")+'<button class="big pri" data-a="go" data-v="exams">Practice exams<small>Beginner to advanced. New questions every time.</small></button><button class="big" data-a="go" data-v="lib">Definition library<small>Every term explained with pictures</small></button>'}
+
+function songs(){
+  var h=bar("Your songs","home");
+  if(!S.songs.length)return h+'<p class="sub">No songs yet. Start one and it will be saved here.</p><button class="btn" data-a="go" data-v="new">Start mixing a new song</button>';
+  h+='<select id="srt">';
+  [["custom","Custom order (drag to reorder)"],["az","A to Z"],["za","Z to A"],["hi","Completion: high to low"],["lo","Completion: low to high"],["new","Newest first"],["rec","Recently worked on"]].forEach(function(o){
+    h+='<option value="'+o[0]+'"'+(S.sort==o[0]?" selected":"")+">"+o[1]+"</option>";
+  });
+  h+='</select><div id="sl" style="margin-top:12px">';
+  sorted().forEach(function(s){
+    var p=prog(s),meta=[glab(s.genre),p+"%"];
+    if(s.o&&s.o.bpm)meta.push(esc(s.o.bpm)+" BPM");
+    if(s.o&&s.o.key)meta.push(esc(s.o.key));
+    h+='<div class="song" data-id="'+s.id+'"><div class="hdl'+(S.sort=="custom"?"":" off")+'" data-h="1">≡</div>'
+      +(ED==s.id?'<input type="text" id="rn" value="'+esc(s.name)+'" maxlength="60"><button class="ib" data-a="rnok" data-v="'+s.id+'">Save</button>'
+      :'<div class="sg" data-a="open" data-v="'+s.id+'"><b>'+esc(s.name)+"</b><span>"+meta.join(" · ")+'</span><div class="prog"><i style="width:'+p+'%"></i></div></div><button class="ib" data-a="ren" data-v="'+s.id+'">Edit</button>')
+      +'<button class="ib red" data-a="del" data-v="'+s.id+'">'+(DL==s.id?"Sure?":"✕")+"</button></div>";
+  });
+  return h+'</div><p class="foot">Songs save on this device. Use "My plugins &amp; backup" to export a backup file.</p>';
+}
+
+function fmtTmr(sec){var m=Math.floor(sec/60),s=sec%60;return(m<10?"0":"")+m+":"+(s<10?"0":"")+s}
+
+function chk(s){
+  var w=s.tab,L=gen2(s,w),p=prog(s);
+  var h=bar(esc(s.name),"songs")
+    +'<div class="seg"><button data-a="tab" data-v="mix" class="'+(w=="mix"?"on":"")+'">Mixing</button><button data-a="tab" data-v="master" class="'+(w=="master"?"on":"")+'">Mastering</button></div>'
+    +'<div class="pt">'+glab(s.genre)+(s.o.bpm?" · "+esc(s.o.bpm)+" BPM":"")+(s.o.key?" · "+esc(s.o.key):"")+" · "+p+'% complete</div>'
+    +'<div class="prog"><i style="width:'+p+'%"></i></div>'
+    +'<div class="fbar">'
+    +'<button class="pill'+(!S.hideDone?" on":"")+'" data-a="fmode" data-v="0">All steps</button>'
+    +'<button class="pill'+(S.hideDone?" on":"")+'" data-a="fmode" data-v="1">Remaining only</button>'
+    +'<div class="tmr'+(window.TMR_SEC>=2700?" warn":"")+'" id="tmrbox" title="45-min ear fatigue break timer">'
+    +'<span>🎧 <b id="tmrval">'+fmtTmr(window.TMR_SEC||0)+'</b></span>'
+    +'<button data-a="tmrtog" id="tmrbtn">'+(window.TMR_ON?"Pause":"Start")+'</button>'
+    +'<button data-a="tmrrst" title="Reset timer">↺</button>'
+    +'</div></div>';
+
+  if(window.TMR_SEC>=2700){
+    h+='<div class="tip"><b>Ear fatigue check (45+ min):</b> Take a 5-minute break, rest your ears, check the mix in mono, and level-match against your reference track.</div>';
+  }
+
+  // Collapsible Session Notes & Reference Tracker
+  var nOpen=s.notesOpen?" open":"";
+  h+='<details'+nOpen+' data-notes="1"><summary><span class="n" style="font-size:16px">✎</span><span class="st"><b>Session notes &amp; references</b><span>BPM, key, reference tracks &amp; car-test notes</span></span></summary>'
+    +'<div class="body">'
+    +'<div class="row2" style="margin-bottom:8px">'
+    +'<div><div class="pt">BPM</div><input type="text" id="sbpm" value="'+esc(s.o.bpm||"")+'" placeholder="e.g. 128"></div>'
+    +'<div><div class="pt">Song key</div><input type="text" id="skey2" value="'+esc(s.o.key||"")+'" placeholder="e.g. C# minor"></div>'
+    +'</div>'
+    +'<div class="pt">Reference tracks</div>'
+    +'<input type="text" id="sref" value="'+esc(s.o.refs||"")+'" placeholder="e.g. Song A (vocal brightness), Song B (low end)" style="margin-bottom:8px">'
+    +'<div class="pt">Mix &amp; revision notes</div>'
+    +'<textarea id="snotes" rows="3" placeholder="e.g. Car test: turn lead vocal up 1 dB in chorus 2; tame 300 Hz on acoustic">'+esc(s.o.notes||"")+'</textarea>'
+    +'</div></details>';
+
+  var first=null;
+  L.forEach(function(x){if(first===null&&x.it.some(function(i){return!s.c[w+x.pi+"-"+i[0]]}))first=x.pi});
+
+  var phases={0:["Phase 1 · Prep & Balance","Foundation before heavy processing"],100:["Phase 2 · Track Chains","Individual instrument & vocal processing"],7:["Phase 3 · Space, Movement & Polish","Depth, automation, and bus glue"]};
+  var shownPhase={};
+  var visibleCount=0;
+
+  L.forEach(function(x,n){
+    var c=x.it.filter(function(i){return s.c[w+x.pi+"-"+i[0]]}).length;
+    var isDone=(c==x.it.length);
+    if(S.hideDone&&isDone)return;
+    visibleCount++;
+    if(w=="mix"){
+      var pk=x.pi<7?0:(x.pi>=100?100:7);
+      if(!shownPhase[pk]){
+        shownPhase[pk]=1;
+        h+='<div class="phase">'+phases[pk][0]+'<span>'+phases[pk][1]+'</span></div>';
+      }
+    }
+    var op=OPEN?OPEN[x.pi]:(s.op&&s.op[w]!=null?s.op[w]==x.pi:first==x.pi);
+    h+='<details data-pi="'+x.pi+'" class="'+(isDone?"done":"")+'"'+(op?" open":"")+'><summary><span class="n">'+(isDone?"✓":n+1)+'</span><span class="st"><b>'+x.p.t+"</b><span>"+x.p.d+'</span></span><span class="ct">'+c+"/"+x.it.length+'</span></summary><div class="body">';
+    x.it.forEach(function(i){var k=w+x.pi+"-"+i[0],on=s.c[k];h+='<label class="it'+(on?" x":"")+'"><input type="checkbox" data-k="'+k+'"'+(on?" checked":"")+"><span>"+i[1]+"</span></label>"});
+    var gt=x.p.g&&x.p.g[s.genre];var X={worship:[WT,WM],bluegrass:[BT,BM]}[s.genre];if(X)gt=X[w=="mix"?0:1][x.pi>=100?INS[x.pi-100][2]:x.pi];if(gt&&!x.p.gen)h+='<div class="tip"><b>'+glab(s.genre)+":</b> "+gt+"</div>";
+    var ex=x.p.gen?0:EX[w][x.pi],fg=x.p.gen?0:FG[w][x.pi];if(ex)h+='<div class="ex"><b>Try this:</b> '+ex+"</div>";if(fg)h+=fig(fg);
+    h+=(x.p.p?'<div class="tip g"><b>'+(x.p.gen?"How it fits":"Pro move")+":</b> "+(x.p.gen?esc(x.p.p):x.p.p)+"</div>":"")+"</div></details>";
+  });
+
+  if(S.hideDone&&visibleCount===0){
+    h+='<div class="card" style="text-align:center"><p style="margin:0 0 8px"><b>All steps complete in this tab!</b></p><button class="pill on" data-a="fmode" data-v="0">Show completed steps</button></div>';
+  }
+
+  var warn=s.gen?"":'<div class="tip"><b>Standard checklist loaded:</b> '+(BLD_ERR?esc(BLD_ERR):"Tap Rebuild below to try generating a personalized checklist.")+'</div>';
+  return h+warn+'<button class="btn o" data-a="regen">Rebuild personalized checklist (clears progress)</button>';
+}
+
+function tools(){
+  var bpm=parseFloat(window.CALC_BPM)||120;
+  if(bpm<20)bpm=20;if(bpm>300)bpm=300;
+  var q=60000/bpm;
+  var rows=[
+    ["1/2 note",q*2,"Long dub throws & ambient washes"],
+    ["1/4 note",q,"Classic vocal echo & tempo slap"],
+    ["Dotted 1/8",q*0.75,"Rhythmic pop/worship vocal & guitar bounce"],
+    ["1/8 note",q*0.5,"Tight rhythmic repeats & snare echoes"],
+    ["1/16 note",q*0.25,"Slapback thickening & tight doubling"],
+    ["1/32 note (Pre-delay)",q*0.125,"Crisp vocal reverb pre-delay (modern)"],
+    ["1/64 note (Pre-delay)",q*0.0625,"Tight drum/vocal plate pre-delay"]
+  ];
+  var h=bar("Studio tools","home")
+    +'<div class="card"><div class="lab" style="margin-top:0">BPM Delay &amp; Pre-Delay Calculator</div>'
+    +'<p class="sub">Enter your song tempo to get exact millisecond times for delays and reverb pre-delay.</p>'
+    +'<input type="number" id="cbpm" min="20" max="300" value="'+bpm+'">'
+    +'<table class="tbl"><thead><tr><th>Subdivision</th><th>Time (ms)</th><th>Common use</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    h+='<tr><td><b>'+r[0]+'</b></td><td>'+r[1].toFixed(1)+' ms</td><td style="color:var(--mute)">'+r[2]+'</td></tr>';
+  });
+  h+='</tbody></table></div>'
+    +'<div class="card"><div class="lab" style="margin-top:0">Mastering LUFS &amp; Headroom Targets</div>'
+    +'<table class="tbl"><thead><tr><th>Genre / Target</th><th>Integrated LUFS</th><th>True Peak</th></tr></thead><tbody>'
+    +'<tr><td><b>Streaming Normalization</b></td><td>−14 LUFS</td><td>−1.0 dBTP</td></tr>'
+    +'<tr><td><b>Pop / Modern Rock</b></td><td>−9 to −12 LUFS</td><td>−1.0 dBTP</td></tr>'
+    +'<tr><td><b>Hip-Hop / Trap</b></td><td>−8 to −11 LUFS</td><td>−1.0 dBTP</td></tr>'
+    +'<tr><td><b>EDM / Club</b></td><td>−6 to −9 LUFS</td><td>−1.0 dBTP</td></tr>'
+    +'<tr><td><b>R&amp;B / Country</b></td><td>−10 to −13 LUFS</td><td>−1.0 dBTP</td></tr>'
+    +'<tr><td><b>Acoustic / Folk</b></td><td>−14 to −18 LUFS</td><td>−1.0 dBTP</td></tr>'
+    +'<tr><td><b>Pre-Master Mix Bus</b></td><td>Peaks −6 dBFS</td><td>No brickwall limiter</td></tr>'
+    +'</tbody></table></div>';
+  return h;
+}
+
+function gear(){
+  var allPl=[];
+  CAT.forEach(function(c){c[4].forEach(function(p){allPl.push(p.split("|")[0])})});
+  allPl.unshift("Stock DAW Plugins");
+  var h=bar("My plugins & backup","home")
+    +'<div class="card"><div class="lab" style="margin-top:0">My Plugin Inventory</div>'
+    +'<p class="sub">Tap the plugins you own. Gemini AI will prioritize them when building custom checklists.</p>'
+    +'<div class="chips">';
+  allPl.forEach(function(name){
+    var on=S.myPlugins.indexOf(name)>=0;
+    h+='<button data-a="togpl" data-v="'+esc(name)+'" class="'+(on?"on":"")+'">'+esc(name)+'</button>';
+  });
+  h+='</div></div>'
+    +'<div class="card"><div class="lab" style="margin-top:0">Backup &amp; Restore Songs</div>'
+    +'<p class="sub">Export all your saved songs, progress, and notes as a JSON file so you never lose work when switching devices or clearing browser history.</p>'
+    +'<button class="btn" data-a="exp" style="margin-top:4px">Download backup (.json)</button>'
+    +'<button class="btn o" data-a="imp">Restore from backup file</button>'
+    +'<input type="file" id="impf" accept=".json,application/json" style="display:none">'
+    +'</div>';
+  return h;
+}
+
+function learn(){return bar("Mix School","home")+'<button class="big pri" data-a="go" data-v="exams">Practice exams<small>Beginner to advanced. New questions every time.</small></button><button class="big" data-a="go" data-v="lib">Definition library<small>Every term explained with pictures</small></button><button class="big" data-a="go" data-v="tools">Delay &amp; LUFS calculators<small>BPM to milliseconds and mastering loudness chart</small></button>'}
 function exams(){var h=bar("Practice exams","learn");[["B","Beginner","Core concepts and levels"],["I","Intermediate","Dynamics, space and routing"],["A","Advanced","Mid/Side, phase and mastering"]].forEach(function(l){h+='<button class="big" data-a="exam" data-v="'+l[0]+'">'+l[1]+"<small>"+l[2]+"</small></button>"});return h+'<p class="foot">Each exam draws random questions, mixes the answer order and uses fresh numbers.</p>'}
 function mkExam(l){var q=[];shuf(QZ[l]).slice(0,10).forEach(function(x){if(typeof x=="function")x=x();if(x.length==2)q.push({q:x[0],o:["True","False"],a:x[1]?0:1});else{var o=shuf(x.slice(1));q.push({q:x[0],o:o,a:o.indexOf(x[1])})}});EXM={l:l,q:q,i:0,s:0,p:null,w:[]}}
 function exam(){var E=EXM,nm={B:"Beginner",I:"Intermediate",A:"Advanced"}[E.l];if(E.i>=E.q.length){var h=bar(nm+" results","exams")+'<h2>'+E.s+" / "+E.q.length+'</h2><p class="sub">'+(E.s==E.q.length?"Perfect score.":E.s>=E.q.length-2?"Strong work.":"Review the library and try again.")+"</p>";E.w.forEach(function(w){h+='<div class="tip"><b>Missed:</b> '+w+"</div>"});return h+'<button class="btn" data-a="exam" data-v="'+E.l+'">New '+nm+' exam</button><button class="btn o" data-a="go" data-v="lib">Open definition library</button>'}
@@ -263,44 +481,169 @@ var PLD={"FabFilter Pro-Q 4": {"fig": "spec", "what": "Surgical and musical 24-b
 function pl(){var c=CAT[A[0]],x=c[4][A[1]].split("|"),D=PLD[x[0]],P=c[2]>=0?PL[c[2]]:null,st=D?D.steps:(P?P[3]:c[5]),ct=D?D.ctrl:(P?P[4]:c[6]),fk=D?D.fig:c[3],h=bar(x[0],"cat").replace('data-a="go" data-v="cat"','data-a="cat" data-v="'+A[0]+'"')+'<p class="sub">'+c[0]+" · "+x[1]+"</p>"+fig(fk).replace("</div>","<p>Illustration of how "+esc(x[0])+" shapes signal. Not a screenshot of the plugin UI.</p></div>");
 return h+'<p class="lab">What it does</p><p>'+(D?D.what:(P?P[2]:c[1]+"."))+'</p>'+(PG[x[0]]?'<p class="lab">How to use '+x[0]+'</p><div class="tip"><b>Pro tip:</b> '+PG[x[0]]+"</div>":"")+'<p class="lab">Step-by-step workflow</p><div class="tip g"><ol style="margin:0;padding-left:20px">'+st.map(function(t){return"<li>"+t+"</li>"}).join("")+'</ol></div><p class="lab">Key controls</p><div class="tip">'+ct+'</div><p class="foot">Control names match '+esc(x[0])+' and apply to similar '+c[0].toLowerCase()+" plugins.</p>"}
 function ask(){return bar("Ask me a question","home")+'<p class="sub">Describe your problem and get pro-style advice with settings to try.</p><textarea id="aq" rows="4" placeholder="Example: How can I make this snare sound more punchy?">'+esc(ASKQ)+'</textarea><button class="btn" data-a="askgo" id="ab">Get advice</button><div class="ans" id="ar" style="display:none"></div><p class="foot">Answers draw on widely documented techniques from professional mix engineers. Treat settings as starting points and trust your ears.</p>'}
-function render(){var h="";if(V=="home")h=home();else if(V=="new")h=newp();else if(V=="songs")h=songs();else if(V=="song")h=chk(A);else if(V=="learn")h=learn();else if(V=="exams")h=exams();else if(V=="exam")h=exam();else if(V=="lib")h=lib();else if(V=="plug")h=plug();else if(V=="cat")h=cat();else if(V=="pl")h=pl();else if(V=="ask")h=ask();else if(V=="build")h=bview();$("app").innerHTML=h;
-if(V=="song"){var s=A,k=s.lk,e=k&&document.querySelector('[data-k="'+k+'"]');if(!OPEN&&e&&e.closest("details[open]"))e.scrollIntoView({block:"center"});else{var d=document.querySelector("details[open]");d&&d.scrollIntoView()}}
-var f=$("fab");if(f){f.style.display=V=="song"?"block":"none";if(V!="song")$("sh").style.display="none"}var ds=document.getElementById("srt");if(ds)ds.onchange=function(){S.sort=ds.value;save();render()};var l=$("lq");if(l)l.oninput=function(){LQ=l.value;$("ll").innerHTML=libl()};var n=$("nm");if(n)n.oninput=function(){W.name=n.value;$("mk").disabled=!n.value.trim()||!W.i.length};if(n)$("mk").disabled=!n.value.trim()||!W.i.length;var vb=$("vb");if(vb)vb.oninput=function(){W.vibe=vb.value}}
+function render(){
+  var h="";
+  if(V=="home")h=home();
+  else if(V=="new")h=newp();
+  else if(V=="songs")h=songs();
+  else if(V=="song")h=chk(A);
+  else if(V=="learn")h=learn();
+  else if(V=="exams")h=exams();
+  else if(V=="exam")h=exam();
+  else if(V=="lib")h=lib();
+  else if(V=="plug")h=plug();
+  else if(V=="cat")h=cat();
+  else if(V=="pl")h=pl();
+  else if(V=="ask")h=ask();
+  else if(V=="build")h=bview();
+  else if(V=="tools")h=tools();
+  else if(V=="gear")h=gear();
+  $("app").innerHTML=h;
+
+  // Update active state on bottom nav
+  document.querySelectorAll(".nav button").forEach(function(b){
+    var tv=b.dataset.nav;
+    var active=(V==tv)||(tv=="songs"&&V=="song")||(tv=="learn"&&(V=="exams"||V=="exam"||V=="lib"||V=="plug"||V=="cat"||V=="pl"||V=="tools"));
+    b.classList.toggle("on",!!active);
+  });
+
+  if(V=="song"){
+    var s=A,k=s.lk,e=k&&document.querySelector('[data-k="'+k+'"]');
+    if(!OPEN&&e&&e.closest("details[open]"))e.scrollIntoView({block:"center"});
+    var sb=$("sbpm");if(sb)sb.oninput=function(){s.o.bpm=sb.value;save()};
+    var sk=$("skey2");if(sk)sk.oninput=function(){s.o.key=sk.value;save()};
+    var sr=$("sref");if(sr)sr.oninput=function(){s.o.refs=sr.value;save()};
+    var sn=$("snotes");if(sn)sn.oninput=function(){s.o.notes=sn.value;save()};
+  }
+  var f=$("fab");if(f){f.style.display=V=="song"?"block":"none";if(V!="song")$("sh").style.display="none"}
+  var ds=document.getElementById("srt");if(ds)ds.onchange=function(){S.sort=ds.value;save();render()};
+  var l=$("lq");if(l)l.oninput=function(){LQ=l.value;$("ll").innerHTML=libl()};
+  var gq=$("gq");if(gq)gq.oninput=function(){var pos=gq.selectionStart;window.GQ=gq.value;render();var g2=$("gq");if(g2){g2.focus();g2.setSelectionRange(pos,pos)}};
+  var cb=$("cbpm");if(cb)cb.oninput=function(){window.CALC_BPM=cb.value;render();var c2=$("cbpm");if(c2){c2.focus()}};
+  var impf=$("impf");if(impf)impf.onchange=function(ev){
+    var file=ev.target.files&&ev.target.files[0];if(!file)return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var d=JSON.parse(rd.result);
+        if(d&&Array.isArray(d.songs)){
+          S.songs=d.songs;
+          if(Array.isArray(d.myPlugins))S.myPlugins=d.myPlugins;
+          save();render();
+        }
+      }catch(err){}
+    };
+    rd.readAsText(file);
+  };
+  var n=$("nm");if(n)n.oninput=function(){W.name=n.value;$("mk").disabled=!n.value.trim()||!W.i.length};
+  if(n)$("mk").disabled=!n.value.trim()||!W.i.length;
+  var vb=$("vb");if(vb)vb.oninput=function(){W.vibe=vb.value};
+  var bpmIn=$("bpm");if(bpmIn)bpmIn.oninput=function(){W.bpm=bpmIn.value};
+  var keyIn=$("skey");if(keyIn)keyIn.oninput=function(){W.key=keyIn.value};
+}
+
 function find(id){return S.songs.filter(function(s){return s.id==id})[0]}
+function syncNewInputs(){
+  var n=$("nm");if(n)W.name=n.value;
+  var vb=$("vb");if(vb)W.vibe=vb.value;
+  var b=$("bpm");if(b)W.bpm=b.value;
+  var k=$("skey");if(k)W.key=k.value;
+}
+
 var ACT={
-go:function(v){go(v)},w:function(v){var p=v.split(":"),k=p[0];W[k]=(k=="v"||k=="a")?+p[1]:p[1];var n=$("nm");W.name=n?n.value:W.name;var vb=$("vb");W.vibe=vb?vb.value:W.vibe;render()},
-ins:function(v){var n=$("nm");W.name=n?n.value:W.name;var vb=$("vb");W.vibe=vb?vb.value:W.vibe;var k=W.i.indexOf(v);if(k<0)W.i.push(v);else W.i.splice(k,1);render()},
-fab:function(){var e=$("sh");e.style.display=e.style.display=="block"?"none":"block"},
-fgo:async function(){var q=$("fq").value.trim();if(!q)return;var r=$("fr");r.style.display="block";r.textContent="Thinking...";var s=A;
-var st=gen2(s,s.tab).filter(function(x){return s.op&&x.pi==s.op[s.tab]})[0],cx="Song title: "+s.name+". Genre: "+glab(s.genre)+". "+(s.o.vibe?"Vibe: "+s.o.vibe+". ":"")+"Instruments: "+ins(s.o).join(", ")+". Currently on the "+s.tab+" checklist"+(st?", step: "+st.p.t:"")+".";
-try{
-  var ans=await callGemini("You are MixAssist, a friendly expert mixing and mastering coach. Answer using techniques widely documented by professional engineers. Give a short diagnosis, then numbered steps with concrete starting settings and a quick way to check the result. No invented quotes. Under 200 words, plain text, no markdown symbols. Context: "+cx+" Question: "+q, false);
-  r.textContent=ans;
-}catch(e){
-  r.textContent=e.message=="NO_PROXY"?"Set PROXY_URL in index.html to your Cloudflare Worker URL first.":"Couldn’t get an answer ("+e.message+"). Please try again.";
-}},
-regen:function(){var s=A;s.c={};s.op={};s.lk=null;bgo(s)},
-make:function(){var n=(W.name||"").trim();if(!n)return;var s={id:"s"+Date.now(),name:n,genre:W.genre,o:{i:W.i.slice(),g:W.g,vibe:(W.vibe||"").trim()},c:{},tab:"mix",op:{},t:Date.now(),u:Date.now()};S.songs.push(s);W.name="";W.vibe="";save();bgo(s)},
-open:function(v){var s=find(v);go("song",s)},tab:function(v){A.tab=v;save();OPEN=null;render();window.scrollTo(0,0)},
-ren:function(v){ED=v;DL=null;render()},rnok:function(v){var n=$("rn").value.trim();if(n)find(v).name=n;ED=null;save();render()},
-del:function(v){if(DL==v){S.songs=S.songs.filter(function(s){return s.id!=v});DL=null;save()}else DL=v;render()},
-exam:function(v){mkExam(v);go("exam")},ans:function(v){EXM.p=+v;var q=EXM.q[EXM.i];if(EXM.p==q.a)EXM.s++;else EXM.w.push(q.q+" Answer: "+q.o[q.a]);render()},nxt:function(){EXM.i++;EXM.p=null;render();window.scrollTo(0,0)},
-lc:function(v){LC=+v;render()},cat:function(v){go("cat",+v)},pl:function(v){go("pl",[A,+v])},
-askgo:async function(){var q=$("aq").value.trim();if(!q)return;ASKQ=q;var r=$("ar");r.style.display="block";r.textContent="Thinking...";
-try{
-  var ans=await callGemini("You are MixAssist, a friendly expert mixing and mastering coach. Answer using techniques widely documented by professional mix and mastering engineers. Give a short diagnosis, then numbered steps with concrete starting settings (frequencies, ratios, attack and release times, dB amounts), name common plugin types or specific plugins, and a quick way to check the result. No invented quotes or attributions. Keep it under 250 words, plain text, no markdown symbols. Question: "+q, false);
-  r.textContent=ans;
-}catch(e){
-  r.textContent=e.message=="NO_PROXY"?"Set PROXY_URL in index.html to your Cloudflare Worker URL first.":"Couldn’t get an answer ("+e.message+"). Please try again.";
-}}};
+  go:function(v){go(v)},
+  w:function(v){var p=v.split(":"),k=p[0];W[k]=(k=="v"||k=="a")?+p[1]:p[1];syncNewInputs();render()},
+  ins:function(v){syncNewInputs();var k=W.i.indexOf(v);if(k<0)W.i.push(v);else W.i.splice(k,1);render()},
+  fab:function(){var e=$("sh");e.style.display=e.style.display=="block"?"none":"block"},
+  fmode:function(v){S.hideDone=(v=="1");save();render()},
+  tmrtog:function(){window.TMR_ON=!window.TMR_ON;render()},
+  tmrrst:function(){window.TMR_SEC=0;window.TMR_ON=false;render()},
+  togpl:function(v){var idx=S.myPlugins.indexOf(v);if(idx<0)S.myPlugins.push(v);else S.myPlugins.splice(idx,1);save();render()},
+  pljump:function(v){var p=v.split(":");window.GQ="";go("pl",[+p[0],+p[1]])},
+  gljump:function(v){LQ=v;LC=-1;window.GQ="";go("lib")},
+  exp:function(){
+    var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="MixAssist-backup-"+new Date().toISOString().slice(0,10)+".json";
+    a.click();
+  },
+  imp:function(){var el=$("impf");if(el)el.click()},
+  fgo:async function(){
+    var q=$("fq").value.trim();if(!q)return;var r=$("fr");r.style.display="block";r.textContent="Thinking...";var s=A;
+    var st=gen2(s,s.tab).filter(function(x){return s.op&&x.pi==s.op[s.tab]})[0];
+    var cx="Song title: "+s.name+". Genre: "+glab(s.genre)+". "
+      +(s.o.bpm?"Tempo: "+s.o.bpm+" BPM. ":"")
+      +(s.o.key?"Key: "+s.o.key+". ":"")
+      +(s.o.vibe?"Vibe: "+s.o.vibe+". ":"")
+      +(S.myPlugins.length?"Owned plugins: "+S.myPlugins.join(", ")+". ":"")
+      +"Instruments: "+ins(s.o).join(", ")+". Currently on the "+s.tab+" checklist"+(st?", step: "+st.p.t:"")+".";
+    try{
+      var ans=await callGemini("You are MixAssist, a friendly expert mixing and mastering coach. Answer using techniques widely documented by professional engineers. Give a short diagnosis, then numbered steps with concrete starting settings and a quick way to check the result. No invented quotes. Under 200 words, plain text, no markdown symbols. Context: "+cx+" Question: "+q, false);
+      r.textContent=ans;
+    }catch(e){
+      r.textContent=e.message=="NO_PROXY"?"Set PROXY_URL in index.html to your Cloudflare Worker URL first.":"Couldn’t get an answer ("+e.message+"). Please try again.";
+    }
+  },
+  regen:function(){var s=A;s.c={};s.op={};s.lk=null;bgo(s)},
+  make:function(){
+    var n=(W.name||"").trim();if(!n)return;
+    var s={id:"s"+Date.now(),name:n,genre:W.genre,o:{i:W.i.slice(),g:W.g,vibe:(W.vibe||"").trim(),bpm:(W.bpm||"").trim(),key:(W.key||"").trim(),refs:"",notes:""},c:{},tab:"mix",op:{},t:Date.now(),u:Date.now()};
+    S.songs.push(s);W.name="";W.vibe="";W.bpm="";W.key="";save();bgo(s);
+  },
+  open:function(v){var s=find(v);go("song",s)},
+  tab:function(v){A.tab=v;save();OPEN=null;render();window.scrollTo(0,0)},
+  ren:function(v){ED=v;DL=null;render()},
+  rnok:function(v){var n=$("rn").value.trim();if(n)find(v).name=n;ED=null;save();render()},
+  del:function(v){if(DL==v){S.songs=S.songs.filter(function(s){return s.id!=v});DL=null;save()}else DL=v;render()},
+  exam:function(v){mkExam(v);go("exam")},
+  ans:function(v){EXM.p=+v;var q=EXM.q[EXM.i];if(EXM.p==q.a)EXM.s++;else EXM.w.push(q.q+" Answer: "+q.o[q.a]);render()},
+  nxt:function(){EXM.i++;EXM.p=null;render();window.scrollTo(0,0)},
+  lc:function(v){LC=+v;render()},
+  cat:function(v){go("cat",+v)},
+  pl:function(v){go("pl",[A,+v])},
+  askgo:async function(){
+    var q=$("aq").value.trim();if(!q)return;ASKQ=q;var r=$("ar");r.style.display="block";r.textContent="Thinking...";
+    var gearCtx=S.myPlugins.length?" Engineer owns: "+S.myPlugins.join(", ")+".":"";
+    try{
+      var ans=await callGemini("You are MixAssist, a friendly expert mixing and mastering coach. Answer using techniques widely documented by professional mix and mastering engineers. Give a short diagnosis, then numbered steps with concrete starting settings (frequencies, ratios, attack and release times, dB amounts), name common plugin types or specific plugins, and a quick way to check the result. No invented quotes or attributions. Keep it under 250 words, plain text, no markdown symbols."+gearCtx+" Question: "+q, false);
+      r.textContent=ans;
+    }catch(e){
+      r.textContent=e.message=="NO_PROXY"?"Set PROXY_URL in index.html to your Cloudflare Worker URL first.":"Couldn’t get an answer ("+e.message+"). Please try again.";
+    }
+  }
+};
+
 document.addEventListener("click",function(e){var t=e.target.closest("[data-a]");if(!t||t.closest(".hdl"))return;var f=ACT[t.dataset.a];f&&f(t.dataset.v,t)});
-document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k||V!="song")return;var s=A;if(e.target.checked)s.c[k]=1;else delete s.c[k];s.lk=k;s.u=Date.now();var pi=+k.replace(/^[a-z]+/,"").split("-")[0];s.op=s.op||{};s.op[s.tab]=pi;save();var o={};document.querySelectorAll("details[open]").forEach(function(d){o[d.dataset.pi]=1});OPEN=o;var y=window.scrollY;render();window.scrollTo(0,y)});
-document.addEventListener("toggle",function(e){var d=e.target;if(V=="song"&&d.dataset&&d.dataset.pi&&d.open){A.op=A.op||{};A.op[A.tab]=+d.dataset.pi;save()}},true);
+document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k||V!="song")return;var s=A;if(e.target.checked)s.c[k]=1;else delete s.c[k];s.lk=k;s.u=Date.now();var pi=+k.replace(/^[a-z]+/,"").split("-")[0];s.op=s.op||{};s.op[s.tab]=pi;save();var o={};document.querySelectorAll("details[open]").forEach(function(d){if(d.dataset.pi)o[d.dataset.pi]=1});OPEN=o;var y=window.scrollY;render();window.scrollTo(0,y)});
+document.addEventListener("toggle",function(e){var d=e.target;if(V=="song"&&d.dataset){if(d.dataset.pi&&d.open){A.op=A.op||{};A.op[A.tab]=+d.dataset.pi;save()}if(d.dataset.notes){A.notesOpen=d.open;save()}}},true);
+
 var DR=null;document.addEventListener("pointerdown",function(e){var h=e.target.closest(".hdl");if(!h||S.sort!="custom")return;DR=h.closest(".song");DR.classList.add("drag");h.setPointerCapture(e.pointerId);e.preventDefault()});
 document.addEventListener("pointermove",function(e){if(!DR)return;var t=document.elementFromPoint(e.clientX,e.clientY);t=t&&t.closest(".song");if(t&&t!==DR){var r=t.getBoundingClientRect();t.parentNode.insertBefore(DR,e.clientY<r.top+r.height/2?t:t.nextSibling)}});
 function endDrag(){if(!DR)return;var ids=[].map.call($("sl").children,function(c){return c.dataset.id});S.songs.sort(function(a,b){return ids.indexOf(a.id)-ids.indexOf(b.id)});DR=null;save();render()}
 document.addEventListener("pointerup",endDrag);document.addEventListener("pointercancel",endDrag);
+
+// Ear fatigue 1-second timer tick
+window.TMR_SEC=0;window.TMR_ON=false;
+setInterval(function(){
+  if(!window.TMR_ON)return;
+  window.TMR_SEC++;
+  var el=$("tmrval");
+  if(el)el.textContent=fmtTmr(window.TMR_SEC);
+  if(window.TMR_SEC===2700&&V=="song")render();
+},1000);
+
 var fb=document.createElement("button");fb.id="fab";fb.className="fab";fb.dataset.a="fab";fb.textContent="?";fb.setAttribute("aria-label","Ask a question");document.body.appendChild(fb);
 var sh=document.createElement("div");sh.id="sh";sh.className="sheet";sh.innerHTML='<div class="bar" style="margin:0 0 8px"><h2 style="font-size:20px;flex:1">Ask while you mix</h2><button class="ib" data-a="fab">✕</button></div><textarea id="fq" rows="3" placeholder="What’s giving you trouble right now?"></textarea><button class="btn" data-a="fgo" style="margin-top:8px;padding:11px">Get advice</button><div class="ans" id="fr" style="display:none;max-height:35vh;overflow:auto"></div>';document.body.appendChild(sh);
-W={name:"",genre:"pop",i:["kit","bass","lv"],g:"stream",vibe:""};render();
+
+var nav=document.createElement("nav");nav.className="nav";
+nav.innerHTML=''
+  +'<button data-a="go" data-v="home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Home</button>'
+  +'<button data-a="go" data-v="songs" data-nav="songs"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Songs</button>'
+  +'<button data-a="go" data-v="new" data-nav="new"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>New</button>'
+  +'<button data-a="go" data-v="learn" data-nav="learn"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Learn</button>'
+  +'<button data-a="go" data-v="ask" data-nav="ask"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Ask</button>';
+document.body.appendChild(nav);
+
+W={name:"",genre:"pop",i:["kit","bass","lv"],g:"stream",vibe:"",bpm:"",key:""};render();
 </script></body></html>
